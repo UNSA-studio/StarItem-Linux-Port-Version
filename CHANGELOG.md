@@ -1,6 +1,14 @@
 
 # Changelog
 
+## 2026-12-19（安装脚本）
+
+- 新增 `install.sh`：一键安装（检查依赖 → 装进 site-packages → 自检 → 提示模型是否就绪）
+  - 自动检测 PEP 668（`EXTERNALLY-MANAGED`）并加 `--break-system-packages`
+  - `--dev` 可编辑安装、`--no-deps` 跳过依赖检查、`--uninstall` 卸载
+  - 普通安装后会清掉仓库里的 `build/` 和 `*.egg-info`
+- README 的「安装」章节改写为一条 `bash install.sh`
+
 ## v1.2.0-linux.2 — 2026-12-19
 
 ### 新增：`staritem-adv` 高级命令行（详细参数 + 风格保留）

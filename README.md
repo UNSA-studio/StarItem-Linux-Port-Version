@@ -30,56 +30,26 @@
 
 ## 安装
 
-需要：Python 3.10+（已在 3.12 上验证）、以下 Python 包：
+**一键安装（装进当前 Python 环境 / Proot 的 site-packages）**：
 
 ```bash
-pip install numpy onnxruntime tokenizers pillow
-apt-get install -y python3-tk python3-pil.imagetk   # Debian/Ubuntu（Proot 里同样适用）
+bash install.sh          # 检查依赖 + 安装 + 自检
 ```
 
-需要 CJK 字体显示中文，Debian/Ubuntu 可装 `fonts-noto-cjk`；没有图形显示时脚本会用 `Xvfb` 起一个虚拟屏。
+装完得到三个命令：`staritem`（GUI）、`staritem-cli`（简明 CLI）、`staritem-adv`（高级 CLI）。
+其他选项：`bash install.sh --dev`（可编辑安装）、`--no-deps`（跳过依赖检查）、`--uninstall`（卸载）。
 
-### 1. 获取模型文件（约 570 MB，不放进仓库）
+需要 Python 3.10+；`install.sh` 会自动检测并安装缺的包（`numpy onnxruntime tokenizers pillow`），
+Ubuntu 24 的 PEP 668 限制会自动加 `--break-system-packages`。
+GUI 中文需要 `python3-tk python3-pil.imagetk fonts-noto-cjk`（只跑 CLI 不用）。
 
-把 `unet.onnx`、`unet_names.onnx`、`text_encoder.onnx`、`tokenizer.json`、`aliases.json`、
-`known_names.json`、`manifest.json`、`matting.onnx`（可选）放进同一个目录，默认读取：
-`/sdcard/StarItem-Linux/models`（也可用环境变量 `STARITEM_MODELS` 或 `--models` 指定）。
+**模型文件（约 570 MB）不随仓库提交**，默认读 `/sdcard/StarItem-Linux/models`
+（也可 `STARITEM_MODELS=...` 或 `--models` 指定）。上游仓库不托管权重，两种拿法：
 
-> ⚠️ 上游仓库 **不带模型权重**（`.gitignore` 里有 `*.onnx`，GitHub Releases 目前也是空的），
-> 权重通过官网的下载页分发（夸克网盘 / OneDrive，都是约 511 MB 的单独模型包或 605 MB 的客户端 exe）。
+1. 官网 <https://item.star117.dev> 的「下载模型 约 511 MB」→ 解到模型目录；
+2. 手头有 `StarItem_SIC-1.2.exe`：`python3 scripts/extract_from_exe.py <exe> --out <模型目录>`。
 
-模型获取来源（任选）：
-
-1. **官网下载页** —— <https://item.star117.dev> 的「下载模型 约 511 MB」/「下载客户端 约 605 MB」。
-   中文版跳夸克网盘，英文版跳 OneDrive。拿到的是单独的模型包时直接解到 `/sdcard/StarItem-Linux/models`；
-   拿到的是 exe 时用下面的 `extract_from_exe.py` 提取。
-2. **手头的 `StarItem_SIC-1.2.exe`**（或从网盘拿到的 exe）—— 本地提取 + SHA-256 校验：
-   ```bash
-   python3 scripts/extract_from_exe.py /path/to/StarItem_SIC-1.2.exe --out /sdcard/StarItem-Linux/models
-   ```
-3. **`scripts/fetch_models.sh`** —— 它先用本地已有模型目录，找不到才会去试 GitHub Release（多半会是空的），
-   最后会提示你上面的官方下载地址。**不要指望它自动下到模型**，因为上游根本没往 GitHub 发 Release。
-
-模型清单与 SHA-256 仍以 `models/manifest.json` 为准（来自上游 `client/models/manifest.json`）；
-脚本在提取时用它声明的 `size` 与 `sha256` 做校验。完整的模型包还包含 `coverage.json`
-（每个日常物品的训练贴图数）和 `matting.onnx`（参考照片抠主体用），这两个是可选项，缺了也能跑。
-
-### 2. 运行
-
-```bash
-./staritem.sh                       # 图形界面（详情见下）
-./staritem.sh "红宝石镐"             # 命令行生成
-./staritem.sh "golden crown" --seed 7 --count 4
-./staritem.sh cli --search camera   # 搜索已知物品名
-```
-
-或者直接调用模块：
-
-```bash
-export STARITEM_MODELS=/sdcard/StarItem-Linux/models
-python3 -m staritem                 # 图形界面
-python3 -m staritem cli "红宝石镐"   # 命令行
-```
+`install.sh` 跑完会告诉你模型是否就绪。
 
 ## 高级 CLI：`staritem-adv`（详细参数 + 风格保留）
 
