@@ -51,6 +51,9 @@ GUI 中文需要 `python3-tk python3-pil.imagetk fonts-noto-cjk`（只跑 CLI �
 
 `install.sh` 跑完会告诉你模型是否就绪。
 
+> 🤖 **给 AI Agent**：请直接读 [AGENTS.md](AGENTS.md) —— 里面有 CLI 的参数速查、`--json` 输出契约、
+> 退出码、耗时参考、常见错误表与标准工作流。GUI（`staritem`）是给人用的。
+
 ## 高级 CLI：`staritem-adv`（详细参数 + 风格保留）
 
 ```bash

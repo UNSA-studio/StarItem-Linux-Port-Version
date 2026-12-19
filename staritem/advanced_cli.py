@@ -176,6 +176,10 @@ def cmd_generate(args: argparse.Namespace) -> int:
         print("没有提示词。给个物品名，比如：staritem-adv \"红宝石镐\"", file=sys.stderr)
         return 2
 
+    if not (1 <= int(args.count) <= 16):
+        print(f"--count 必须在 1~16 之间（得到 {args.count}）", file=sys.stderr)
+        return 2
+
     models = Path(args.models) if args.models else find_models_default()
     if args.threads:
         os.environ["STARITEM_THREADS"] = str(args.threads)
@@ -650,7 +654,7 @@ def _add_generate_args(p: argparse.ArgumentParser):
         "--network",
         choices=["auto", "mo", "jang", "relay"],
         default=None,
-        help="出图网络：auto=自动；mo=Mo；jang=Jang；relay=接力（前 20% 步 Mo，其后 Jang）",
+        help="出图网络：auto=自动；mo=Mo；jang=Jang；relay=接力（前 20%% 步 Mo，其后 Jang）",
     )
     p.add_argument("--no-expand", action="store_true", help="关闭名称补全（不把常见叫法补成完整名称）")
 

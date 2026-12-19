@@ -1,6 +1,15 @@
 
 # Changelog
 
+## 2026-12-19（Agent 文档 + CLI 修修补补）
+
+- 新增 `AGENTS.md`：给 AI Agent 的 CLI 使用手册（参数速查、`--json` 输出契约、退出码、耗时参考、
+  常见错误表、标准工作流、不要做的事）；README 增加指向它的入口
+- 修复 `staritem-adv generate --help` 崩溃（help 文本里的 `%` 未转义）
+- 修复 `--count` 越界（0 或 >16）时会走到 PIL 报 `cannot write empty image` 的问题，
+  现在在参数阶段就报错并返回退出码 2（`--count` 合法范围 1~16）
+- 静音 onnxruntime 的 telemetry 警告（`set_default_logger_severity(3)`），stderr 不再被污染
+
 ## 2026-12-19（安装脚本）
 
 - 新增 `install.sh`：一键安装（检查依赖 → 装进 site-packages → 自检 → 提示模型是否就绪）

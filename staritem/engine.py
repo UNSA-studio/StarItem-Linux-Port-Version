@@ -22,6 +22,13 @@ import onnxruntime as ort
 from PIL import Image
 from tokenizers import Tokenizer
 
+# 只保留 Error 及以上级别的日志：默认 Warning 会在 stderr 打一条 telemetry 提示，
+# 会污染 CLI/Agent 的 stderr 解析（stdout 不受影响）。
+try:
+    ort.set_default_logger_severity(3)
+except Exception:  # 极老版本没有此 API
+    pass
+
 # --------------------------------------------------------------------------
 # 常量（对齐 engine.rs）
 # --------------------------------------------------------------------------
