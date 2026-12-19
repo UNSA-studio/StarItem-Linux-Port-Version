@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "staritem"
+version = "1.2.0"
+description = "StarItem Linux Port Version — Minecraft-style 16x16 item sprite generator (SIC-1.2 ONNX, CPU)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [
+  { name = "TheFlareStar (upstream StarItem)" },
+  { name = "UNSA Studio (Linux port)" },
+]
+dependencies = [
+  "numpy>=1.24",
+  "onnxruntime>=1.16",
+  "tokenizers>=0.20",
+  "pillow>=10.0",
+]
+keywords = ["minecraft", "sprite", "stable-diffusion", "onnx", "linux", "proot", "termux"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Operating System :: POSIX :: Linux",
+]
+
+[project.urls]
+Homepage = "https://github.com/UNSA-studio/StarItem-Linux-Port-Version"
+Upstream = "https://github.com/TheFlareStar-Re/StarItem"
+
+[project.scripts]
+staritem = "staritem.gui:main"
+staritem-cli = "staritem.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["staritem*"]

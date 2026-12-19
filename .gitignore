@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+
+# 模型权重不随仓库提交（CC BY-NC-SA 4.0，约 570MB）
+models/*.onnx
+StarItem *.exe
+*.exe
+
+# 生成结果
+sprite-out/
