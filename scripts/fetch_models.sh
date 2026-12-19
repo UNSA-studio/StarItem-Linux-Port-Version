@@ -1,5 +1,14 @@
 #!/usr/bin/env bash
-# 从上 GitHub Release 下载 StarItem 模型并校验 SHA-256。
+# 获取 StarItem 模型（SIC-1.2）。
+#
+# ⚠️ 注意：上游仓库 TheFlareStar-Re/StarItem **不托管模型权重**（.gitignore 里有 *.onnx，
+#    GitHub Releases 也是空的）。权重的官方渠道是官网 https://item.star117.dev
+#    的「下载模型 约 511 MB」（夸克网盘 / OneDrive）或「下载客户端 约 605 MB」exe。
+#    本脚本的用途只有两个：
+#      1) 把已有模型目录复制/整理到目标目录；
+#      2) 从你手头的 StarItem_SIC-1.2.exe 提取（调用 extract_from_exe.py）。
+#    它也会试一下 GitHub Release，但多半拿不到东西 —— 这是上游没有 Release 导致的。
+#
 # 用法： bash scripts/fetch_models.sh [输出目录]
 # 默认输出到 /sdcard/StarItem-Linux/models（可用 STARITEM_MODELS 覆盖）
 set -u
@@ -70,7 +79,9 @@ if [ $STATUS -eq 0 ] && [ -f "$TMP/$EXE_NAME" ]; then
   if have_all; then echo "模型就绪：$OUT"; exit 0; fi
 fi
 
-echo "自动获取失败。请任选其一："
+echo "自动获取失败（上游 GitHub 上没有 Release，这是正常的）。请任选其一："
 echo "  A. 用你手头的 StarItem_SIC-1.2.exe： python3 scripts/extract_from_exe.py <exe> --out \"$OUT\""
-echo "  B. 从 https://github.com/$UP_REPO/releases 下载 exe 后按 A 提取"
+echo "  B. 到官网 https://item.star117.dev 的「下载模型」拿 SIC-1.2 模型包，解到 \"$OUT\""
+echo "     （中文版走夸克网盘，英文版走 OneDrive；约 511 MB）"
+echo "  C. 到官网「下载客户端」拿 exe（约 605 MB），再按 A 提取"
 exit 1

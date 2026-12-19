@@ -45,18 +45,24 @@ apt-get install -y python3-tk python3-pil.imagetk   # Debian/Ubuntu（Proot 里�
 `known_names.json`、`manifest.json`、`matting.onnx`（可选）放进同一个目录，默认读取：
 `/sdcard/StarItem-Linux/models`（也可用环境变量 `STARITEM_MODELS` 或 `--models` 指定）。
 
-两种来源任选：
+> ⚠️ 上游仓库 **不带模型权重**（`.gitignore` 里有 `*.onnx`，GitHub Releases 目前也是空的），
+> 权重通过官网的下载页分发（夸克网盘 / OneDrive，都是约 511 MB 的单独模型包或 605 MB 的客户端 exe）。
 
-```bash
-# 方式 A：如果你手头有 Windows 版 StarItem_SIC-1.2.exe，直接从中提取 + 校验 SHA-256
-python3 scripts/extract_from_exe.py /path/to/StarItem_SIC-1.2.exe --out /sdcard/StarItem-Linux/models
+模型获取来源（任选）：
 
-# 方式 B：从上 GitHub Release 下载（脚本自动下载 + 校验）
-bash scripts/fetch_models.sh
-```
+1. **官网下载页** —— <https://item.star117.dev> 的「下载模型 约 511 MB」/「下载客户端 约 605 MB」。
+   中文版跳夸克网盘，英文版跳 OneDrive。拿到的是单独的模型包时直接解到 `/sdcard/StarItem-Linux/models`；
+   拿到的是 exe 时用下面的 `extract_from_exe.py` 提取。
+2. **手头的 `StarItem_SIC-1.2.exe`**（或从网盘拿到的 exe）—— 本地提取 + SHA-256 校验：
+   ```bash
+   python3 scripts/extract_from_exe.py /path/to/StarItem_SIC-1.2.exe --out /sdcard/StarItem-Linux/models
+   ```
+3. **`scripts/fetch_models.sh`** —— 它先用本地已有模型目录，找不到才会去试 GitHub Release（多半会是空的），
+   最后会提示你上面的官方下载地址。**不要指望它自动下到模型**，因为上游根本没往 GitHub 发 Release。
 
-模型来源：上游 [TheFlareStar-Re/StarItem](https://github.com/TheFlareStar-Re/StarItem)（`client/models/manifest.json`）。
-提取时使用其中的 `size` 与 `sha256` 作为校验依据。
+模型清单与 SHA-256 仍以 `models/manifest.json` 为准（来自上游 `client/models/manifest.json`）；
+脚本在提取时用它声明的 `size` 与 `sha256` 做校验。完整的模型包还包含 `coverage.json`
+（每个日常物品的训练贴图数）和 `matting.onnx`（参考照片抠主体用），这两个是可选项，缺了也能跑。
 
 ### 2. 运行
 

@@ -43,7 +43,9 @@
 ## 模型文件不随本仓库提交
 
 模型合计约 570 MB，超出 GitHub 单仓库建议体积，**不放进 Git 仓库**。
-请运行 `scripts/fetch_models.sh` 从上 GitHub Release 或从本地模型目录获取；也可自行从上游
-`TheFlareStar-Re/StarItem` 的 release 里拿到并解包，或按本仓库文档的说明从 Windows exe 提取。
+权重不在 GitHub 上：上游 `TheFlareStar-Re/StarItem` 的仓库与 Releases 都不含模型文件，
+官方下载渠道是官网 <https://item.star117.dev> 的「下载模型 约 511 MB」（夸克网盘 / OneDrive）
+或「下载客户端 约 605 MB」exe。拿到模型包直接解到模型目录即可；
+拿到 exe 则用 `scripts/extract_from_exe.py` 提取（按 `manifest.json` 的 size/sha256 校验）。
 （本仓库的 `scripts/extract_from_exe.py` 保留了从 `StarItem_SIC-1.2.exe` 提取模型并校验 SHA-256 的脚本，
 供自备 exe 的用户复现。）
