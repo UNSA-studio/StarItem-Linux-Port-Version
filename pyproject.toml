@@ -30,9 +30,13 @@ classifiers = [
 Homepage = "https://github.com/UNSA-studio/StarItem-Linux-Port-Version"
 Upstream = "https://github.com/TheFlareStar-Re/StarItem"
 
+[project.optional-dependencies]
+yaml = ["pyyaml>=5.4"]
+
 [project.scripts]
 staritem = "staritem.gui:main"
 staritem-cli = "staritem.cli:main"
+staritem-adv = "staritem.advanced_cli:main"
 
 [tool.setuptools.packages.find]
 include = ["staritem*"]

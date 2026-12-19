@@ -1,0 +1,48 @@
+
+# Changelog
+
+## v1.2.0-linux.2 — 2026-12-19
+
+### 新增：`staritem-adv` 高级命令行（详细参数 + 风格保留）
+
+- 新增 `staritem/advanced_cli.py`（子命令式：`generate` / `style` / `search` / `doctor`）
+  - `generate` 增加完整参数：`--prompt-file`（批量提示词）、`--random-seed`、`--name-template`、
+    `--threads`、`--scale`、`--no-preview`、`--dry-run`、`--quiet`、`--keep-going`、`--json`、`--search`，以及全部风格/调色板参数
+  - `style` 子命令：`show` / `convert` / `new` / `extract`
+  - `search`：在 12371 条已知叫法里搜
+  - `doctor`：环境 / 依赖 / 模型文件 size 对账 / 风格格式支持
+  - 支持无子命令简写：`staritem-adv "红宝石镐"` == `staritem-adv generate "红宝石镐"`
+  - 子命令前可写 `--models DIR`（`staritem.sh adv ...` 会自动前置该参数）
+- 新增入口：
+  - `./staritem.sh adv ...` / `python -m staritem adv ...` / `python -m staritem.advanced_cli ...`
+  - `pyproject.toml` 增加 `staritem-adv = staritem.advanced_cli:main`；可选依赖 `yaml = ["pyyaml>=5.4"]`
+- 新增 `--threads N`（或环境变量 `STARITEM_THREADS`）覆盖 ONNX Runtime 线程数（`engine.make_session`）
+
+### 新增：风格文件（style file）—— 不使用 JSON
+
+- 新增 `staritem/style.py`：
+  - 完整档案：`.toml`（推荐，零依赖） / `.yaml` `.yml`（需 PyYAML） / `.ini` `.cfg`
+  - 调色板：`.gpl`（GIMP Palette，GIMP/Aseprite 通用；参数写在 `# staritem:` 注释行）、
+    `.pal` `.jasc`（JASC-PAL）、`.hex`（Lospec）
+  - 字段：`name` `style`（src_mix） `network` `guidance` `steps` `seed` `palette_strength` `palette` `source`
+  - 多文件合并（后面的覆盖前面的）；显式 CLI 参数覆盖风格文件
+- 风格保留能力：
+  - `--save-style FILE`：生成后把「生效参数 + 输出图主色」存成风格文件
+  - `--style-file FILE`（可多次）：复用风格，包括调色板锁定
+  - `--palette` / `--palette-lock` / `--no-palette` / `--save-palette` / `--palette-colors`
+  - 调色板锁定 `lock_palette()`：按 redmean 近似感知距离找最近色，`out = (1-k)*orig + k*nearest`；
+    `--palette-lock 1.0` 时输出精确落在调色板上（不改透明度）
+  - 引擎 `Engine.generate()` 新增 `palette` 与 `palette_strength` 参数
+
+### 其他
+
+- `engine.make_session` 支持 `STARITEM_THREADS` 环境变量
+- 新增 `docs/ADVANCED_CLI.md`（完整参数表、格式说明、用法示例）
+- 新增 `tests/test_style_and_cli.py`（62 项回归测试：6 格式往返、错误处理、调色板锁定、CLI 解析）
+- README 增加「高级 CLI」一节与文档链接
+- 修复 `style convert` 未传 `--from-format` 时读错格式的问题
+- 修复子命令前 `--models` 参数被位置参数吞掉的 argc/argv 解析问题
+
+## v1.2.0 — 2026-12-19
+
+- 首次发布：StarItem Linux 移植版（Python + onnxruntime + Tkinter），模型自 SIC-1.2 exe 提取并 SHA-256 校验

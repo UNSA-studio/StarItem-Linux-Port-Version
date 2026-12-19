@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # StarItem Linux 移植版启动脚本（Proot / Termux / 普通 Linux 通用）
 # 用法：
-#   ./staritem.sh                 图形界面
-#   ./staritem.sh "红宝石镐"       命令行生成
+#   ./staritem.sh                         图形界面
+#   ./staritem.sh "红宝石镐"               命令行生成（简明 CLI）
 #   ./staritem.sh cli "红宝石镐" --seed 7
+#   ./staritem.sh adv generate "红宝石镐" --style-file forest.gpl   # 高级 CLI（详细参数 + 风格保留）
+#   ./staritem.sh adv style show forest.toml
+#   ./staritem.sh adv doctor
 # 模型目录默认放在 /sdcard/StarItem-Linux/models（可用 STARITEM_MODELS 覆盖）
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,6 +30,10 @@ fi
 if [ "$#" -eq 0 ] || [ "$1" = "gui" ]; then
   shift 2>/dev/null || true
   exec python3 -m staritem gui --models "$MODELS" "$@"
+fi
+if [ "$1" = "adv" ] || [ "$1" = "advanced" ]; then
+  shift
+  exec python3 -m staritem.advanced_cli --models "$MODELS" "$@"
 fi
 if [ "$1" = "cli" ] || [ "$1" = "--cli" ]; then
   shift

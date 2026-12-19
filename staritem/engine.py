@@ -167,9 +167,18 @@ def make_session(path: Path) -> ort.InferenceSession:
     opts.log_severity_level = 3
     opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
     try:
-        threads = min(8, max(1, os.cpu_count() or 4))
+        default_threads = min(8, max(1, os.cpu_count() or 4))
     except Exception:
-        threads = 4
+        default_threads = 4
+    # 允许通过环境变量 STARITEM_THREADS 覆盖（CLI --threads 会设置它）
+    env_threads = os.environ.get("STARITEM_THREADS", "").strip()
+    if env_threads:
+        try:
+            threads = max(1, min(64, int(env_threads)))
+        except ValueError:
+            threads = default_threads
+    else:
+        threads = default_threads
     opts.intra_op_num_threads = threads
     return ort.InferenceSession(str(path), sess_options=opts, providers=["CPUExecutionProvider"])
 
@@ -538,9 +547,14 @@ class Engine:
         init_draft=None,
         ref_strength: float = 0.65,
         ref_colors: float = 0.7,
+        palette=None,
+        palette_strength: float = 0.0,
         progress=None,
     ):
-        """生成 count 张 16x16 RGBA 精灵。返回 dict（sprites / prompt / style / networks / route）。"""
+        """生成 count 张 16x16 RGBA 精灵。返回 dict（sprites / prompt / style / networks / route）。
+
+        palette + palette_strength：生成后把颜色按强度向给定调色板最近色靠拢（风格保留用）。
+        """
         text = prompt.strip()
         if self.bin.lowercase:
             text = text.lower()
@@ -606,7 +620,10 @@ class Engine:
         sprites = [rgba[k] for k in range(count)]
         if use_ref:
             sprites = [self.keep_colors(sp, init_draft, ref_colors) for sp in sprites]
+        if palette and palette_strength > 0.0:
+            from .style import lock_palette
 
+            sprites = [lock_palette(sp, palette, palette_strength) for sp in sprites]
         return {
             "sprites": sprites,
             "prompt": expanded,

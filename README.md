@@ -81,6 +81,32 @@ python3 -m staritem                 # 图形界面
 python3 -m staritem cli "红宝石镐"   # 命令行
 ```
 
+## 高级 CLI：`staritem-adv`（详细参数 + 风格保留）
+
+```bash
+./staritem.sh adv generate "红宝石镐" --steps 30 --guidance 5.5 --style 0.0 --network relay
+./staritem.sh adv generate "红宝石镐" --seed 7 --save-style forest.gpl     # 存风格（GIMP 调色板）
+./staritem.sh adv generate "木盾" --style-file forest.gpl                  # 复用风格（锁调色板）
+./staritem.sh adv generate "木盾" --palette "a8322b f4e1c1" --palette-lock 0.9
+./staritem.sh adv style show forest.gpl
+./staritem.sh adv style convert forest.toml forest.hex
+./staritem.sh adv style extract 我的.gpl sprite-out/        # 从已有贴图取主色
+./staritem.sh adv doctor
+```
+
+**风格文件不用 JSON**，按扩展名识别：
+
+| 格式 | 扩展名 | 用途 |
+|---|---|---|
+| TOML | `.toml` | 完整档案（画风/网络/引导/步数/种子/调色板），零依赖，推荐 |
+| YAML | `.yaml` `.yml` | 完整档案（需 PyYAML） |
+| INI | `.ini` `.cfg` | 完整档案（`[style]` 段） |
+| GIMP Palette | `.gpl` | 调色板（GIMP / Aseprite 可直接导入；参数放 `# staritem:` 注释） |
+| JASC-PAL | `.pal` `.jasc` | 调色板 |
+| Lospec HEX | `.hex` | 调色板（一行一个 rrggbb） |
+
+完整参数与用法见 **[docs/ADVANCED_CLI.md](docs/ADVANCED_CLI.md)**。
+
 ## 图形界面
 
 选项与上游一致（详见下方表格）：
