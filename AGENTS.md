@@ -2,13 +2,13 @@
 
 > 这份文档是**给 AI Agent / 脚本**看的。人类用户请看 [README.md](README.md)；
 > GUI（`staritem` 命令）是给人类用的窗口程序，Agent **不要**去操控它（慢、依赖 X11、没法可靠读回结果）。
-> Agent 一律用 **`staritem-adv`**（高级 CLI）。
+> Agent 一律用 **`sic`**（高级 CLI）。
 
 ---
 
 ## 0. 三条最重要的规则
 
-1. **永远用 `staritem-adv`，不要用 GUI**（不要启动 `staritem`、不要 `xvfb-run staritem`）。
+1. **永远用 `sic`，不要用 GUI**（不要启动 `staritem`、不要 `xvfb-run staritem`）。
 2. **要机器读的结果就加 `--json`**，此时 stdout **只有一行 JSON**，其它日志全走 stderr。
    解析时读 stdout 的最后一行完整 JSON 即可。
 3. **同一提示词 + 同一 seed + 同一参数 = 完全相同的 16×16 像素**。复现/对比时固定 `--seed`。
@@ -19,7 +19,7 @@
 
 | 项 | 值 |
 |---|---|
-| 命令 | `staritem-adv`（在 `/usr/local/bin/staritem-adv`，已装进 Proot site-packages） |
+| 命令 | `sic`（= `staritem-adv`，装在 `/usr/local/bin/sic`，已进 Proot site-packages 与 PATH） |
 | 来源 | `UNSA-studio/StarItem-Linux-Port-Version`（`python3 -m staritem.advanced_cli` 等价） |
 | 模型目录 | 默认自动找：`$STARITEM_MODELS` → `./models` → `/sdcard/StarItem-Linux/models` |
 | 当前机器上的模型 | `/sdcard/StarItem-Linux/models`（SIC-1.2，含 unet / unet_names / text_encoder / matting） |
@@ -48,25 +48,31 @@
 
 ```bash
 # 1) 环境自检（第一件事：确认模型和依赖在不在）
-staritem-adv doctor
+sic doctor
 
 # 2) 生成（最常用）—— 机器可读
-staritem-adv generate "红宝石镐" --seed 7 --out /tmp/si --json
+sic generate "红宝石镐" --seed 7 --out /tmp/si --json
 
 # 3) 批量（一次跑很多条，省模型加载时间）
-staritem-adv generate --prompt-file prompts.txt --seed 100 --count 4 --out /tmp/si --json
+sic generate --prompt-file prompts.txt --seed 100 --count 4 --out /tmp/si --json
 
 # 4) 搜索已知物品名（不知道该怎么叫时）
-staritem-adv search "ruby" --json --limit 10
+sic search "ruby" --json --limit 10
 
 # 5) 风格：读 / 写 / 转换 / 提取
-staritem-adv style show style.toml --json
-staritem-adv style new warm.toml --style 0.25 --network relay --palette "a8322b f4e1c1"
-staritem-adv style convert warm.toml warm.gpl
-staritem-adv style extract pal.gpl /tmp/si/          # 从 PNG 取主色
+sic style show style.toml --json
+sic style new warm.toml --style 0.25 --network relay --palette "a8322b f4e1c1"
+sic style convert warm.toml warm.gpl
+sic style extract pal.gpl /tmp/si/          # 从 PNG 取主色
 
 # 6) 试参数不真生成（不出图、不加载模型）
-staritem-adv generate "木盾" --style-file warm.toml --dry-run
+sic generate "木盾" --style-file warm.toml --dry-run
+
+# 7) 版本 / 品牌横幅（不加载模型）
+sic --version
+sic banner            # 完整字符画横幅（裸跑 sic 也会打印）
+sic banner wordmark   # 只有 SIC 字块
+sic banner tiny       # 一行
 ```
 
 ### 子命令 / 退出码
@@ -77,6 +83,8 @@ staritem-adv generate "木盾" --style-file warm.toml --dry-run
 | `style show/convert/new/extract` | 风格文件管理 |
 | `search QUERY` | 在 12371 条已知叫法（aliases.json）里搜 |
 | `doctor` | 环境 / 依赖 / 模型文件 size 对账 / 风格格式支持 |
+| `banner [full\|wordmark\|line\|tiny]` | 打印字符画品牌横幅（不加载模型） |
+| `--version` / `-V` | 单行版本信息 |
 
 | 退出码 | 含义 |
 |---|---|
@@ -171,7 +179,7 @@ staritem-adv generate "木盾" --style-file warm.toml --dry-run
 ### 参考图（可选，`--ref`）
 
 ```bash
-staritem-adv generate "红宝石镐" --ref my_photo.png --out /tmp/si --json
+sic generate "红宝石镐" --ref my_photo.png --out /tmp/si --json
 ```
 - 透明背景 PNG → 直接抠；纯色背景 → 按四边颜色抠；实拍照片 → 走 U²-Net（matting.onnx）。
 - `--ref-strength F`（0.3–0.9，默认 0.65）：越小越像参考图。
@@ -186,7 +194,7 @@ staritem-adv generate "红宝石镐" --ref my_photo.png --out /tmp/si --json
 ### 不用 GUI 确认参数的技巧
 ```bash
 # 只加载参数不加载模型，看看实际会用什么（不花时间）
-staritem-adv generate "木盾" --style-file warm.toml --dry-run
+sic generate "木盾" --style-file warm.toml --dry-run
 # 输出：生效参数 + 提示词数量 + 模型目录 + 输出目录
 ```
 
@@ -208,11 +216,11 @@ staritem-adv generate "木盾" --style-file warm.toml --dry-run
 
 **读/写用 CLI，不要手拼文件**（除非你很清楚格式）：
 ```bash
-staritem-adv style new s.toml --name warm --style 0.3 --network relay \
+sic style new s.toml --name warm --style 0.3 --network relay \
              --guidance 6.5 --steps 36 --palette "a8322b f4e1c1" --palette-lock 0.8
-staritem-adv style show s.toml --json     # 机器读
-staritem-adv style convert s.toml s.gpl   # 格式互转
-staritem-adv style extract pal.gpl /tmp/si/   # 从生成的 PNG 取主色
+sic style show s.toml --json     # 机器读
+sic style convert s.toml s.gpl   # 格式互转
+sic style extract pal.gpl /tmp/si/   # 从生成的 PNG 取主色
 ```
 
 **优先级**：CLI 显式参数 > `--style-file`（多次时后面覆盖前面）> 模型默认。
@@ -222,14 +230,14 @@ staritem-adv style extract pal.gpl /tmp/si/   # 从生成的 PNG 取主色
 
 **存风格（保留本次的「风格」）**：
 ```bash
-staritem-adv generate "红宝石镐" --seed 7 --save-style forest.gpl --out /tmp/si --json
+sic generate "红宝石镐" --seed 7 --save-style forest.gpl --out /tmp/si --json
 # → 从本次输出图提取主色 + 生效参数 → forest.gpl
 ```
 `--save-style` 只写**你显式指定**的 style/network/guidance/steps/seed（自动路由下那些是按图决定的，不写死）；调色板总会写。
 
 还原某次生成：
 ```bash
-staritem-adv generate "木盾" --style-file forest.gpl --style-file forest.toml --seed 7 --out /tmp/si2 --json
+sic generate "木盾" --style-file forest.gpl --style-file forest.toml --seed 7 --out /tmp/si2 --json
 ```
 
 ---
@@ -239,7 +247,7 @@ staritem-adv generate "木盾" --style-file forest.gpl --style-file forest.toml 
 ### A. 生成一张图并读回结果（最常用）
 ```bash
 OUT=$(mktemp -d)
-staritem-adv generate "红宝石镐" --seed 7 --count 1 --out "$OUT" --json > "$OUT/result.json"
+sic generate "红宝石镐" --seed 7 --count 1 --out "$OUT" --json > "$OUT/result.json"
 python3 - "$OUT/result.json" <<'PY'
 import json,sys
 r=json.load(open(sys.argv[1]))
@@ -255,25 +263,25 @@ cat > /tmp/prompts.txt <<'EOF'
 木盾
 金苹果
 EOF
-staritem-adv generate --prompt-file /tmp/prompts.txt --seed 100 --count 4 \
+sic generate --prompt-file /tmp/prompts.txt --seed 100 --count 4 \
              --out /tmp/si-batch --json > /tmp/si-batch/results.json
 ```
 
 ### C. 先 search 再 generate（提高命中率）
 ```bash
-staritem-adv search "pickaxe" --json --limit 20
+sic search "pickaxe" --json --limit 20
 # 看 known_names[*].name，挑一个当提示词；full_name 会作为 sent_to_model
 ```
 
 ### D. 检查环境 / 排错
 ```bash
-staritem-adv doctor                      # 依赖、模型 size 对账、格式支持
-staritem-adv generate "x" --dry-run      # 只验证参数，不加载模型
+sic doctor                      # 依赖、模型 size 对账、格式支持
+sic generate "x" --dry-run      # 只验证参数，不加载模型
 ```
 
 ### E. 冒烟测试（几秒）
 ```bash
-staritem-adv generate "test" --steps 4 --count 1 --seed 1 --out /tmp/smoke --json
+sic generate "test" --steps 4 --count 1 --seed 1 --out /tmp/smoke --json
 ```
 `--steps 4` 出图很丑但很快 —— **只用于确认链路通，不要当结果交付**。
 
@@ -310,29 +318,29 @@ staritem-adv generate "test" --steps 4 --count 1 --seed 1 --out /tmp/smoke --jso
 
 ```bash
 # 环境自检
-staritem-adv doctor
+sic doctor
 
 # 出图（JSON 结果到 stdout）
-staritem-adv generate "红宝石镐" --seed 7 --count 1 --out /tmp/si --json
+sic generate "红宝石镐" --seed 7 --count 1 --out /tmp/si --json
 
 # 批量
-staritem-adv generate --prompt-file /tmp/p.txt --seed 100 --out /tmp/si --json
+sic generate --prompt-file /tmp/p.txt --seed 100 --out /tmp/si --json
 
 # 一条流水的命令产出 4 张 + 预热预览
-staritem-adv generate "golden crown" --seed 42 --out /tmp/si --json | tee /tmp/si/r.json
+sic generate "golden crown" --seed 42 --out /tmp/si --json | tee /tmp/si/r.json
 
 # 调色板锁定（完全落在 3 色上）
-staritem-adv generate "木盾" --palette "a8322b f4e1c1 3b1e1e" --palette-lock 1.0 --out /tmp/si --json
+sic generate "木盾" --palette "a8322b f4e1c1 3b1e1e" --palette-lock 1.0 --out /tmp/si --json
 
 # 存风格、再复用
-staritem-adv generate "红宝石镐" --seed 7 --save-style /tmp/forest.gpl --out /tmp/si --json
-staritem-adv generate "木盾" --style-file /tmp/forest.gpl --out /tmp/si2 --json
+sic generate "红宝石镐" --seed 7 --save-style /tmp/forest.gpl --out /tmp/si --json
+sic generate "木盾" --style-file /tmp/forest.gpl --out /tmp/si2 --json
 
 # 搜索已知名
-staritem-adv search ruby --limit 10 --json
+sic search ruby --limit 10 --json
 
 # 只验证参数
-staritem-adv generate "x" --style-file /tmp/forest.gpl --dry-run
+sic generate "x" --style-file /tmp/forest.gpl --dry-run
 ```
 
 ---

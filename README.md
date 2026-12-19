@@ -36,7 +36,8 @@
 bash install.sh          # 检查依赖 + 安装 + 自检
 ```
 
-装完得到三个命令：`staritem`（GUI）、`staritem-cli`（简明 CLI）、`staritem-adv`（高级 CLI）。
+装完得到四个命令：`sic`（高级 CLI，Agent 用这个）、`staritem-adv`（同 `sic` 的旧名/长名）、`staritem-cli`（简明 CLI）、`staritem`（GUI，给人用）。
+`sic` 与 `staritem-adv` 完全等价（同一个入口），`sic` 是短名。
 其他选项：`bash install.sh --dev`（可编辑安装）、`--no-deps`（跳过依赖检查）、`--uninstall`（卸载）。
 
 需要 Python 3.10+；`install.sh` 会自动检测并安装缺的包（`numpy onnxruntime tokenizers pillow`），
@@ -54,7 +55,7 @@ GUI 中文需要 `python3-tk python3-pil.imagetk fonts-noto-cjk`（只跑 CLI �
 > 🤖 **给 AI Agent**：请直接读 [AGENTS.md](AGENTS.md) —— 里面有 CLI 的参数速查、`--json` 输出契约、
 > 退出码、耗时参考、常见错误表与标准工作流。GUI（`staritem`）是给人用的。
 
-## 高级 CLI：`staritem-adv`（详细参数 + 风格保留）
+## 高级 CLI：`sic`（详细参数 + 风格保留）
 
 ```bash
 ./staritem.sh adv generate "红宝石镐" --steps 30 --guidance 5.5 --style 0.0 --network relay

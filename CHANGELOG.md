@@ -1,6 +1,16 @@
 
 # Changelog
 
+## 2026-12-19（`sic` 命令 + 品牌横幅）
+
+- 新增 **`sic`** 命令（pyproject `[project.scripts]` 里的短名），与 `staritem-adv` 完全等价
+- 新增 `staritem/banner.py`：纯 ASCII 品牌横幅（四角星 logo + SIC 字块 + 单行 + tiny）
+  - 裸跑 `sic`（无参数）打印完整横幅 + 提示（正式 CLI 的欢迎屏）
+  - `sic banner [full|wordmark|line|tiny]`、`sic --version` / `-V`
+  - 自动检测 TTY / `NO_COLOR`，非 TTY 时不着色（管道友好）
+- `install.sh` 自检列出 `sic` 并检查 PATH 是否包含 scripts 目录（通常 `/usr/local/bin`）
+- 文档（README / AGENTS.md / docs/ADVANCED_CLI.md）里的命令示例统一改用 `sic`
+
 ## 2026-12-19（Agent 文档 + CLI 修修补补）
 
 - 新增 `AGENTS.md`：给 AI Agent 的 CLI 使用手册（参数速查、`--json` 输出契约、退出码、耗时参考、

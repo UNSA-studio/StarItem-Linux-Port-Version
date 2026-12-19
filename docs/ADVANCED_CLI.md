@@ -1,15 +1,15 @@
-# `staritem-adv` 高级命令行 与 风格文件（style file）
+# `sic` 高级命令行 与 风格文件（style file）
 
-`staritem-adv` 是 `staritem`（简明 CLI）之外的高级命令行入口：参数更全、支持批量提示词、
+`sic` 是 `staritem`（简明 CLI）之外的高级命令行入口：参数更全、支持批量提示词、
 支持**风格保留**（`--style-file` / `--save-style`）。
 
 ```bash
 # 三种等价调用方式
-staritem-adv generate "红宝石镐"        # 装包后（pip install -e .）
+sic generate "红宝石镐"        # 装包后（pip install -e .）
 python3 -m staritem.advanced_cli generate "红宝石镐"
 ./staritem.sh adv generate "红宝石镐"   # 仓库内的启动脚本
 
-staritem-adv "红宝石镐"                 # 不带子命令 = generate
+sic "红宝石镐"                 # 不带子命令 = generate
 ```
 
 ---
@@ -26,7 +26,7 @@ staritem-adv "红宝石镐"                 # 不带子命令 = generate
 | `search` | 在 `aliases.json`（12371 个已知叫法）里搜索 |
 | `doctor` | 检查 Python 依赖、模型目录（size 对账）、风格格式支持 |
 
-`staritem-adv --help` 看总览，`staritem-adv generate --help` 看完整参数。
+`sic --help` 看总览，`sic generate --help` 看完整参数。
 
 ---
 
@@ -174,11 +174,11 @@ Columns: 3
 
 ```bash
 # 生成并同时把「生效参数 + 输出图主色」存成风格文件
-staritem-adv generate "红宝石镐" --seed 7 --save-style forest.gpl
-staritem-adv generate "红宝石镐" --seed 7 --save-style forest.toml --palette-colors 12
+sic generate "红宝石镐" --seed 7 --save-style forest.gpl
+sic generate "红宝石镐" --seed 7 --save-style forest.toml --palette-colors 12
 
 # 单独存一份逐张调色板
-staritem-adv generate "木盾" --seed 3 --save-palette
+sic generate "木盾" --seed 3 --save-palette
 # → 木盾_3_palette.gpl
 ```
 
@@ -188,37 +188,37 @@ staritem-adv generate "木盾" --seed 3 --save-palette
 ### 4.2 复用风格「换个物品画」
 
 ```bash
-staritem-adv generate "木盾" --style-file forest.gpl        # 调色板 + 参数(若在注释里)
-staritem-adv generate "木盾" --style-file forest.toml       # 完整档案
-staritem-adv generate "木盾" --style-file forest.toml --palette-lock 1.0   # 完全锁色
-staritem-adv generate "木盾" --style-file a.yaml --style-file b.ini        # 多层覆盖
+sic generate "木盾" --style-file forest.gpl        # 调色板 + 参数(若在注释里)
+sic generate "木盾" --style-file forest.toml       # 完整档案
+sic generate "木盾" --style-file forest.toml --palette-lock 1.0   # 完全锁色
+sic generate "木盾" --style-file a.yaml --style-file b.ini        # 多层覆盖
 ```
 
 ### 4.3 直接给调色板 / 临时改
 
 ```bash
-staritem-adv generate "木盾" --palette "a8322b f4e1c1" --palette-lock 0.8
-staritem-adv generate "木盾" --style-file forest.toml --no-palette   # 只用参数，不锁色
-staritem-adv generate "木盾" --style-file forest.toml --network relay --steps 40  # CLI 覆盖风格文件
+sic generate "木盾" --palette "a8322b f4e1c1" --palette-lock 0.8
+sic generate "木盾" --style-file forest.toml --no-palette   # 只用参数，不锁色
+sic generate "木盾" --style-file forest.toml --network relay --steps 40  # CLI 覆盖风格文件
 ```
 
 ### 4.4 从图片提取风格
 
 ```bash
 # 从你已有的贴图 / 生成结果取主色
-staritem-adv style extract 我的风格.gpl sprite-out/
-staritem-adv style extract 我的风格.hex sprite-out/ --max-colors 16
-staritem-adv style extract 我的风格.toml sprite-out/ --style 0.2 --network relay
+sic style extract 我的风格.gpl sprite-out/
+sic style extract 我的风格.hex sprite-out/ --max-colors 16
+sic style extract 我的风格.toml sprite-out/ --style 0.2 --network relay
 ```
 
 ### 4.5 格式互转与查看
 
 ```bash
-staritem-adv style show forest.toml
-staritem-adv style show forest.gpl --json
-staritem-adv style convert forest.yaml forest.gpl
-staritem-adv style convert forest.gpl forest.ini
-staritem-adv style new warm.ini --style 0.3 --network relay --palette "a8322b f4e1c1" --palette-lock 0.9
+sic style show forest.toml
+sic style show forest.gpl --json
+sic style convert forest.yaml forest.gpl
+sic style convert forest.gpl forest.ini
+sic style new warm.ini --style 0.3 --network relay --palette "a8322b f4e1c1" --palette-lock 0.9
 ```
 
 ---
@@ -236,20 +236,20 @@ golden crown
 red potion
 EOF
 
-staritem-adv generate --prompt-file prompts.txt --count 4 --seed 100 --style-file forest.toml
+sic generate --prompt-file prompts.txt --count 4 --seed 100 --style-file forest.toml
 
 # 逐条自定义覆盖（每条各自 --save-style）
-staritem-adv generate "木盾" --style-file forest.toml --palette-lock 1.0 -q
+sic generate "木盾" --style-file forest.toml --palette-lock 1.0 -q
 
 # 机器可读（注意：--json 只是结果数据，不是风格文件）
-staritem-adv generate "木盾" --json > result.json
+sic generate "木盾" --json > result.json
 ```
 
 ---
 
 ## 6. 与简明 `staritem` CLI 的关系
 
-| | `staritem`（cli.py） | `staritem-adv`（advanced_cli.py） |
+| | `staritem`（cli.py） | `sic`（advanced_cli.py） |
 |---|---|---|
 | 目的 | 简单一行出图 | 完整参数、批处理、脚本化 |
 | 参数 | `--count/--seed/--steps/--guidance/--style/--network/--ref/--ref-strength/--ref-colors/--no-expand/--out/--json` | 上面全部 + 风格文件、调色板、批量提示词文件、文件名模板、线程数、dry-run、`--search/--quiet/--keep-going` |

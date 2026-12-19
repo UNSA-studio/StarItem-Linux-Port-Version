@@ -34,6 +34,7 @@ Upstream = "https://github.com/TheFlareStar-Re/StarItem"
 yaml = ["pyyaml>=5.4"]
 
 [project.scripts]
+sic = "staritem.advanced_cli:main"
 staritem = "staritem.gui:main"
 staritem-cli = "staritem.cli:main"
 staritem-adv = "staritem.advanced_cli:main"

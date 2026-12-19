@@ -25,6 +25,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from . import banner as B
 from . import style as S
 from .engine import DEFAULT_GUIDANCE, DEFAULT_STEPS, Engine, EngineError, SIDE
 from .style import Style, StyleError
@@ -706,6 +707,26 @@ def _add_generate_args(p: argparse.ArgumentParser):
     o.add_argument("--limit", type=int, default=40, help="--search 结果条数（默认 40）")
 
 
+def cmd_banner(args) -> int:
+    """打印品牌字符画横幅。"""
+    kind = getattr(args, "kind", None) or "full"
+    if kind == "wordmark":
+        print(B.wordmark())
+    elif kind == "line":
+        print(B.one_line())
+    elif kind == "tiny":
+        print(B.tiny())
+    else:
+        print(B.full(show_paths=not getattr(args, "no_paths", False)))
+    return 0
+
+
+def cmd_version(args) -> int:
+    """`sic --version`：单行版本信息。"""
+    print(B.one_line())
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="staritem-adv",
@@ -732,6 +753,8 @@ def build_parser() -> argparse.ArgumentParser:
 """,
     )
 
+    parser.add_argument("--version", "-V", action="store_true", help="显示版本信息后退出")
+
     sub = parser.add_subparsers(dest="cmd", metavar="命令")
 
     pg = sub.add_parser(
@@ -743,6 +766,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_generate_args(pg)
     pg.set_defaults(func=cmd_generate)
+
+    pb = sub.add_parser("banner", help="打印字符画品牌横幅")
+    pb.add_argument("kind", nargs="?", default="full", choices=["full", "wordmark", "line", "tiny"], help="横幅样式（默认 full）")
+    pb.add_argument("--no-paths", action="store_true", help="不显示模型/输出路径")
 
     ps = sub.add_parser("style", help="风格文件管理（show/convert/new/extract）", formatter_class=argparse.RawDescriptionHelpFormatter)
     ssub = ps.add_subparsers(dest="style_cmd", metavar="操作")
@@ -821,14 +848,23 @@ def _split_models(argv: list[str]) -> tuple[list[str], list[str]]:
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
+    # 0. 无参数：正式 CLI 的「欢迎屏」——品牌字符画 + 提示
+    if not argv:
+        print(B.full())
+        print()
+        print("Try:  sic --help     或  sic generate --help")
+        return 0
+    if argv[0] in ("--version", "-V"):
+        return cmd_version(None)
+
     # 1. 抽出所有 --models，随后统一放到最末尾（每个子命令都支持）
     argv, glob_models = _split_models(argv)
 
     # 2. 子命令识别：开头不是已知子命令就补 generate
-    known = {"generate", "gen", "style", "search", "doctor"}
-    if not argv:
-        argv = ["generate", "--help"]
-    elif argv[0] not in known and argv[0] not in ("-h", "--help"):
+    known = {"generate", "gen", "style", "search", "doctor", "banner"}
+    if argv and argv[0] in ("-h", "--help"):
+        pass
+    elif argv and argv[0] not in known:
         argv = ["generate"] + argv
 
     # 3. --models 放回最末尾
@@ -845,6 +881,8 @@ def main(argv=None) -> int:
         return cmd_search(args)
     if cmd == "doctor":
         return cmd_doctor(args)
+    if cmd == "banner":
+        return cmd_banner(args)
     parser.print_help()
     return 0
 

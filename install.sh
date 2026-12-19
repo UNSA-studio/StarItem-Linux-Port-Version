@@ -76,9 +76,18 @@ fi
 echo
 WHERE="$(cd /tmp && "$PY" -c 'import staritem;print(staritem.__file__)' 2>/dev/null)"
 echo "✔ $("$PY" -m pip show staritem 2>/dev/null | sed -n 's/^Version: /staritem v/p')  模块：$WHERE"
-for c in staritem staritem-cli staritem-adv; do
-  if command -v "$c" >/dev/null 2>&1; then echo "  $c → $(command -v "$c")"; else echo "  ⚠ 找不到 $c（--user 安装时把 ~/.local/bin 加入 PATH）"; fi
+SCRIPTS_DIR=$("$PY" -c 'import sysconfig;print(sysconfig.get_path("scripts"))')
+for c in sic staritem staritem-cli staritem-adv; do
+  if command -v "$c" >/dev/null 2>&1; then
+    echo "  $c -> $(command -v "$c")"
+  else
+    echo "  [!] 找不到 $c（它在 $SCRIPTS_DIR 里，需要加进 PATH）"
+  fi
 done
+case ":$PATH:" in
+  *":$SCRIPTS_DIR:"*) echo "  OK  PATH 已包含 $SCRIPTS_DIR（直接敲 sic 即可）" ;;
+  *) echo "  [!] $SCRIPTS_DIR 不在 PATH 里，请加：export PATH=\"$SCRIPTS_DIR:\$PATH\"" ;;
+esac
 
 MODELS="${STARITEM_MODELS:-/sdcard/StarItem-Linux/models}"
 if [ -f "$MODELS/manifest.json" ] && [ -f "$MODELS/unet.onnx" ]; then
@@ -87,4 +96,4 @@ else
   echo "⚠ 没找到模型（$MODELS）——模型不在 GitHub，去 https://item.star117.dev 下载"
   echo "  或从 exe 提取： python3 scripts/extract_from_exe.py StarItem_SIC-1.2.exe --out $MODELS"
 fi
-echo "试试： staritem-adv doctor   /   staritem-adv generate \"红宝石镐\" --seed 7"
+echo "试试： sic  /  sic doctor  /  sic generate \"红宝石镐\" --seed 7"
