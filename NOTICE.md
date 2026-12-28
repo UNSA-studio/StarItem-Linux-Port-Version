@@ -24,7 +24,8 @@
    - Mo / Jang / 接力（前 20% 步数 Mo、其余 Jang）三种出图网络与 `auto` 路由
    - 名称补全（aliases）、画风/合成度（`src_mix`）
    - 参考图底稿：透明背景直接抠、纯色背景边界抠、实拍图 U²-Net 抠主体；颜色跟随 `keep_colors`
-3. **未修改任何模型文件或训练数据**：模型权重仍是上游原样文件，受 CC BY-NC-SA 4.0 约束（见下）。
+3. **默认推理仍使用上游原始模型**。可选的 `training/` 实验从 SIC-1.2 的 Mo ONNX 提取参数，用原创 16×16 像素模板及中英文部件标注进行非商业微调。生成的参数补丁、微调权重按 CC BY-NC-SA 4.0 许可，不随本仓库分发。
+4. `training/model.py` 和 `training/diffusion.py` 源自 TheFlareStar 的 [StarItem 训练代码](https://github.com/TheFlareStar-Re/StarItem/tree/d07d65a5e69ddd32b9dd7a1d919b9766189cc4bf/train)，保留 [MIT 许可](training/LICENSE.upstream)。移植版增加相邻样本共享噪声的可选对照采样模式。
 
 ## 许可义务（务必遵守）
 

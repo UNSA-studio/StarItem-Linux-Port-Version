@@ -15,6 +15,10 @@
 
 ![StarItem Linux 界面](docs/screenshot.jpg)
 
+## 可选：原生像素微调
+
+[训练与私有 Kaggle 试验](training/README.md) 从 SIC-1.2 的 Mo 权重开始，用成对换色的原创 16×16 像素贴图测试中英描述的部件对应关系。默认安装只包含推理客户端，不会上传模型、启动训练或替换原模型。
+
 ## 特性
 
 - 一个 `staritem.sh` 启动，不需要显卡，CPU 推理（AX86 / ARM64 均可）。

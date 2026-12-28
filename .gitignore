@@ -9,5 +9,17 @@ models/*.onnx
 StarItem *.exe
 *.exe
 
-# 生成结果
+# 生成结果与本地实验（不分发模型、训练输入、凭据）
 sprite-out/
+pixel-pilot/
+*.npz
+*.pt
+*.onnx
+*.mhtml
+.env
+.env.*
+.kaggle/
+kaggle.json
+access_token
+kernel-metadata.json
+dataset-metadata.json
