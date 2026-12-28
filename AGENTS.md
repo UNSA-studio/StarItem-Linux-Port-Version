@@ -360,3 +360,9 @@ sic generate "x" --style-file /tmp/forest.gpl --dry-run
 - 本移植版：<https://github.com/UNSA-studio/StarItem-Linux-Port-Version>
 - 模型权重：CC BY-NC-SA 4.0（**非商业**，署名并同许可共享）。详见 [NOTICE.md](NOTICE.md) / [LICENSE-MODEL.md](LICENSE-MODEL.md)。
 - 更多人类向文档：[README.md](README.md)、[docs/ADVANCED_CLI.md](docs/ADVANCED_CLI.md)
+
+## 联合数据集命令（无 AI 推理）
+
+`dataset` 是顶层命令，不是生成提示词。`sic dataset init --out FILE` 创建空来源清单；`build --manifest FILE --out DIR` 构建；`verify --dataset DIR` 核验；`export --dataset DIR --record SOURCE/NAMESPACE:MODEL --out DIR` 导出单条记录。支持 `--json`，成功输出一个 JSON，出错 stderr/退出码 1，参数错误退出码 2。
+
+全部输入必须是本地资源；无需 ONNX 权重。不运行 Mod、不下载或上传资产。来源及依赖均需显式许可审核；不要自动批准第三方资产。输出目录必须不存在。导出是模型/贴图资产树，不是安装包，不能称为新生成 AI 或模型编辑器。完整格式与范围见 [docs/DATASET.md](docs/DATASET.md)。

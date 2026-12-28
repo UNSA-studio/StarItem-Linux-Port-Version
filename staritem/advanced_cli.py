@@ -754,8 +754,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument("--version", "-V", action="store_true", help="显示版本信息后退出")
-
     sub = parser.add_subparsers(dest="cmd", metavar="命令")
+    from .dataset import add_parser as add_dataset_parser
+    add_dataset_parser(sub)
+
 
     pg = sub.add_parser(
         "generate",
@@ -861,7 +863,7 @@ def main(argv=None) -> int:
     argv, glob_models = _split_models(argv)
 
     # 2. 子命令识别：开头不是已知子命令就补 generate
-    known = {"generate", "gen", "style", "search", "doctor", "banner"}
+    known = {"generate", "gen", "style", "search", "doctor", "banner", "dataset"}
     if argv and argv[0] in ("-h", "--help"):
         pass
     elif argv and argv[0] not in known:
@@ -879,6 +881,9 @@ def main(argv=None) -> int:
         return cmd_style(args)
     if cmd == "search":
         return cmd_search(args)
+    if cmd == "dataset":
+        from .dataset import run_cli
+        return run_cli(args)
     if cmd == "doctor":
         return cmd_doctor(args)
     if cmd == "banner":

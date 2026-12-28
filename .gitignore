@@ -23,3 +23,10 @@ kaggle.json
 access_token
 kernel-metadata.json
 dataset-metadata.json
+
+# 本地素材与联合数据集：不提交第三方资产
+asset-sources/
+joint-dataset/
+dataset-output/
+exported-assets/
+sources.local.json
