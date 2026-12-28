@@ -81,7 +81,7 @@ def stage_dataset(work, meta, dest):
         raise RuntimeError('Unexpected upload contents')
 
 
-def script(meta, steps, batch):
+def script(meta, steps, batch, objective='baseline'):
     # Kaggle script kernels accept one code file. Inline local definitions; no network or pip.
     code = ['# TheFlareStar / StarItem, MIT. Training changes: StarItem Linux port.',
             repr((HERE / 'LICENSE.upstream').read_text()), 'from __future__ import annotations']
@@ -95,7 +95,7 @@ def script(meta, steps, batch):
             code.append(ast.unparse(node))
     code.append('import hashlib')
     code.append(f'EXPECTED = {meta["inputs"]!r}')
-    code.append(f'STEPS, BATCH = {steps}, {batch}')
+    code.append(f'STEPS, BATCH, OBJECTIVE = {steps}, {batch}, {objective!r}')
     code.append('''
 def checksum(path):
     h = hashlib.sha256()
@@ -111,9 +111,9 @@ def launch(root, out, smoke=False):
             raise ValueError('Wrong Kaggle input: ' + name)
     if not smoke:
         print('GPU:', torch.cuda.get_device_name(0), 'torch', torch.__version__, flush=True)
-    run(src, out, steps=STEPS, batch=BATCH, smoke=smoke)
+    run(src, out, steps=STEPS, batch=BATCH, smoke=smoke, objective=OBJECTIVE)
     result = {'inputs': EXPECTED, 'steps': 1 if smoke else STEPS, 'batch': 2 if smoke else BATCH,
-              'patch_sha256': checksum(out / 'patch.npz'), 'base': 'TheFlareStar SIC-1.2 Mo',
+              'objective': OBJECTIVE, 'patch_sha256': checksum(out / 'patch.npz'), 'base': 'TheFlareStar SIC-1.2 Mo',
               'license': 'CC BY-NC-SA 4.0', 'source': 'https://github.com/TheFlareStar-Re/StarItem'}
     (out / 'provenance.json').write_text(json.dumps(result, indent=2))
 
@@ -125,10 +125,10 @@ if __name__ == '__main__':
     return text
 
 
-def stage_kernel(meta, dest, steps, batch):
+def stage_kernel(meta, dest, steps, batch, objective='baseline'):
     if not 1 <= steps <= 3000 or not 2 <= batch <= 64 or batch % 2:
         raise ValueError('Choose 1..3000 steps and an even batch in 2..64')
-    text = script(meta, steps, batch)
+    text = script(meta, steps, batch, objective)
     key = hashlib.sha256(text.encode()).hexdigest()[:10]
     user = meta['dataset'].split('/')[0]
     ref = f'{user}/sic-pixel-pilot-{key}'
@@ -150,6 +150,8 @@ def check_download(folder, job):
     if (actual['inputs'] != job['inputs'] or actual['patch_sha256'] != digest(folder / 'patch.npz')
             or metrics['smoke'] or any(actual[k] != job[k] or metrics[k] != job[k] for k in ('steps', 'batch'))):
         raise ValueError('Unexpected job, smoke output or damaged patch')
+    if any(x.get('objective', 'baseline') != job.get('objective', 'baseline') for x in (actual, metrics)):
+        raise ValueError('Unexpected training objective')
     return metrics
 
 
@@ -159,16 +161,20 @@ def main():
     ap.add_argument('--work', type=Path, required=True)
     ap.add_argument('--steps', type=int, default=600)
     ap.add_argument('--batch', type=int, default=24)
+    ap.add_argument('--objective', choices=('baseline', 'paired'), default='baseline')
+    ap.add_argument('--record', default='kaggle-job.json')
     args = ap.parse_args()
+    if not re.fullmatch(r'kaggle-job(?:-[a-z0-9-]+)?\.json', args.record):
+        ap.error('Invalid job record filename')
     work = args.work.resolve()
-    record = work / 'kaggle-job.json'
+    record = work / args.record
     if args.action == 'local-test':
         import runpy
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp) / 'kernel'
-            stage_kernel(data_id(work, 'offline'), folder, args.steps, args.batch)
+            stage_kernel(data_id(work, 'offline'), folder, args.steps, args.batch, args.objective)
             app = runpy.run_path(str(folder / 'pilot.py'))
-            app['launch'](work, work / 'local-test', smoke=True)
+            app['launch'](work, work / ('local-test' if args.objective == 'baseline' else 'local-test-paired'), smoke=True)
         return
     if args.action == 'upload':
         if record.exists():
@@ -183,7 +189,11 @@ def main():
             write_json(record, job)
             print('Private dataset submitted.')
         return
-    job = json.loads(record.read_text(encoding='utf-8'))
+    if args.action == 'push' and not record.exists() and args.record != 'kaggle-job.json':
+        previous = json.loads((work / 'kaggle-job.json').read_text(encoding='utf-8'))
+        job = {key: previous[key] for key in ('dataset', 'inputs')}
+    else:
+        job = json.loads(record.read_text(encoding='utf-8'))
     if args.action == 'push':
         if 'kernel' in job:
             raise SystemExit('Kernel already recorded. Check status before creating a new one.')
@@ -200,8 +210,8 @@ def main():
             raise SystemExit('Dataset still pending; push later.')
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp) / 'kernel'
-            ref = stage_kernel(job, folder, args.steps, args.batch)
-            job.update(kernel=ref, steps=args.steps, batch=args.batch)
+            ref = stage_kernel(job, folder, args.steps, args.batch, args.objective)
+            job.update(kernel=ref, steps=args.steps, batch=args.batch, objective=args.objective)
             # Write before sending: an ambiguous network failure must not launch a second GPU job.
             write_json(record, job)
             print('Private GPU job, 1800 s limit: https://www.kaggle.com/code/' + ref, flush=True)

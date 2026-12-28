@@ -42,14 +42,16 @@ def save_patch(net, path):
     tmp.replace(path)
 
 
-def denoise_loss(net, x, t, target, ctx, mask, x0, ac):
+def denoise_loss(net, x, t, target, ctx, mask, x0, ac, region=None):
     zeros = torch.zeros_like(t)
     v = net(x, t, ctx, mask, zeros, zeros).float()
     # Upweight the foreground, including the one-pixel boundary next to the transparent area.
     alpha = (x0[:, 3:] + 1) / 2
     rim = F.max_pool2d(alpha, 3, 1, 1) + F.max_pool2d(-alpha, 3, 1, 1)
     weights = 1 + alpha + rim
-    mse = ((v - target).square() * weights).mean((1, 2, 3)) / weights.mean((1, 2, 3))
+    if region is not None:
+        weights = region.to(v.dtype)
+    mse = ((v - target).square() * weights).sum((1, 2, 3)) / (4 * weights.sum((1, 2, 3)).clamp_min(1))
     return mse * min_snr_weight(t, ac)
 
 
@@ -120,7 +122,10 @@ def panel(net, data, ac, device, out, smoke):
     return ci.tolist(), score
 
 
-def run(work, out, steps=600, batch=24, smoke=False):
+def run(work, out, steps=600, batch=24, smoke=False, objective='baseline'):
+    if objective not in ('baseline', 'paired'):
+        raise ValueError('Unknown objective')
+    paired = objective == 'paired'
     if smoke:
         steps, batch = 1, 2
     elif not torch.cuda.is_available():
@@ -141,11 +146,15 @@ def run(work, out, steps=600, batch=24, smoke=False):
     if not torch.equal(data['holdout'], data['holdout'][data['swap']]):
         raise ValueError('Swapped pairs must share one split')
     net = load_net(work / 'mo.npz').to(device)
+    if paired:
+        for name, param in net.named_parameters():
+            if name.startswith(('out.', 'out_norm.')):
+                param.requires_grad_(False)
     params = [p for p in net.parameters() if p.requires_grad]
     print('device', device, 'trainable', sum(p.numel() for p in params), 'train', len(idx_pool), flush=True)
     opt = torch.optim.AdamW(params, lr=2e-5, weight_decay=0.01)
     ac = cosine_alphas_cumprod().to(device)
-    report = {'smoke': smoke, 'steps': steps, 'batch': batch, 'before': validate(net, data, ac, device, batch, smoke)}
+    report = {'smoke': smoke, 'steps': steps, 'batch': batch, 'objective': objective, 'before': validate(net, data, ac, device, batch, smoke)}
     shown, report['before']['samples'] = panel(net, data, ac, device, out / 'before.png', smoke)
     report['captions'] = [prompts[i] for i in shown]
     print('baseline', report['before'], flush=True)
@@ -159,12 +168,25 @@ def run(work, out, steps=600, batch=24, smoke=False):
         t = torch.randint(0, 1000, (half,), device=device).repeat(2)
         noise = torch.randn_like(clean[:half]).repeat(2, 1, 1, 1)
         noisy, target = q_sample(clean, t, noise, ac)
-        phrase = torch.randint(data['indices'].shape[1], (half,), device=device).repeat(2)
+        phrase = torch.randint(4 if paired else data['indices'].shape[1], (half,), device=device).repeat(2)
         ci = data['indices'][idx, phrase]
-        ci = ci.masked_fill(torch.rand(half, device=device).repeat(2) < 0.1, 0)
+        cond = torch.rand(half, device=device).repeat(2) >= 0.1
+        used_ci = ci.masked_fill(~cond, 0)
         opt.param_groups[0]['lr'] = 2e-5 * min(1, step/min(50, steps)) * (0.6 + 0.4*math.cos(math.pi*(step-1)/steps))
         opt.zero_grad(set_to_none=True)
-        loss = denoise_loss(net, noisy, t, target, data['ctx'][ci], data['mask'][ci], clean, ac).mean()
+        loss = denoise_loss(net, noisy, t, target, data['ctx'][used_ci], data['mask'][used_ci], clean, ac).mean()
+        if paired:
+            wrong = data['indices'][data['swap'][idx], phrase]
+            sel = cond & (ci != wrong)
+            if sel.any():
+                # Use heavier noise for the preference term so the image alone cannot reveal the colors.
+                rank_t = torch.randint(450, 950, (half,), device=device).repeat(2)[sel]
+                rank_noisy, rank_target = q_sample(clean[sel], rank_t, noise[sel], ac)
+                changed = (clean[sel, :3] != data['images'][data['swap'][idx[sel]], :3]).any(1, keepdim=True)
+                matched, swapped = [denoise_loss(net, rank_noisy, rank_t, rank_target, data['ctx'][j[sel]],
+                                                data['mask'][j[sel]], clean[sel], ac, region=changed)
+                                    for j in (ci, wrong)]
+                loss = loss + 0.01 * F.softplus((matched - swapped) / 0.01).mean()
         loss.backward()
         torch.nn.utils.clip_grad_norm_(params, max_norm=1., error_if_nonfinite=True)
         opt.step()
@@ -185,4 +207,5 @@ if __name__ == '__main__':
     parser.add_argument('--steps', type=int, default=600)
     parser.add_argument('--batch', type=int, default=24)
     parser.add_argument('--smoke', action='store_true')
+    parser.add_argument('--objective', choices=('baseline', 'paired'), default='baseline')
     run(**vars(parser.parse_args()))
